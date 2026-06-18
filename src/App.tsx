@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -16,8 +16,19 @@ import { SimulationLab } from "./components/SimulationLab";
 import { campaignModel, edges, nodes } from "./data/buildItLiveFlow";
 
 const nodeTypes = { buildNode: FlowNode };
+const ACCESS_PASSWORD = "SA@Scale@SA";
+const ACCESS_STORAGE_KEY = "bil-workflow-access";
 
 export function App() {
+  const [isUnlocked, setIsUnlocked] = useState(() => {
+    if (typeof window === "undefined") {
+      return false;
+    }
+
+    return window.sessionStorage.getItem(ACCESS_STORAGE_KEY) === "granted";
+  });
+  const [passwordInput, setPasswordInput] = useState("");
+  const [accessError, setAccessError] = useState("");
   const [selectedNodeId, setSelectedNodeId] = useState(nodes[0].id);
   const [filters, setFilters] = useState<FlowFilters>({ phase: "all", system: "all", layer: "all" });
 
@@ -57,6 +68,16 @@ export function App() {
     setSelectedNodeId(nextVisibleNode?.id ?? "");
   }, [selectedNodeId, visibleNodeIds]);
 
+  useEffect(() => {
+    if (!isUnlocked || typeof window === "undefined" || !window.location.hash) {
+      return;
+    }
+
+    window.requestAnimationFrame(() => {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
+    });
+  }, [isUnlocked]);
+
   const flowEdges = useMemo<Edge[]>(() => {
     return edges.map((edge) => ({
       ...edge,
@@ -87,6 +108,53 @@ export function App() {
 
   const selectedNode = nodes.find((node) => node.id === selectedNodeId) ?? null;
   const visibleCount = visibleNodeIds.size;
+
+  const handleAccessSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (passwordInput === ACCESS_PASSWORD) {
+      window.sessionStorage.setItem(ACCESS_STORAGE_KEY, "granted");
+      setAccessError("");
+      setIsUnlocked(true);
+      return;
+    }
+
+    setAccessError("That password did not match.");
+    setPasswordInput("");
+  };
+
+  if (!isUnlocked) {
+    return (
+      <main className="access-shell">
+        <section className="access-card" aria-labelledby="access-title">
+          <div className="access-brand">
+            <div className="brand-mark">
+              <span>OS</span>
+            </div>
+            <strong>Build It Live</strong>
+          </div>
+          <span className="eyebrow">Private workflow preview</span>
+          <h1 id="access-title">Enter the access password</h1>
+          <p>This preview is lightly gated while the Build It Live workflow is being shaped for leadership review.</p>
+          <form className="access-form" onSubmit={handleAccessSubmit}>
+            <label htmlFor="access-password">Password</label>
+            <input
+              autoFocus
+              id="access-password"
+              onChange={(event) => {
+                setPasswordInput(event.target.value);
+                setAccessError("");
+              }}
+              type="password"
+              value={passwordInput}
+            />
+            {accessError ? <span className="access-error">{accessError}</span> : null}
+            <button type="submit">Enter</button>
+          </form>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="app-shell">
