@@ -12,6 +12,7 @@ import { DetailDrawer } from "./components/DetailDrawer";
 import { type FlowFilters, Filters } from "./components/Filters";
 import { FlowNode } from "./components/FlowNode";
 import { Legend } from "./components/Legend";
+import { MeasurementBlueprint } from "./components/MeasurementBlueprint";
 import { SimulationLab } from "./components/SimulationLab";
 import { campaignModel, edges, nodes } from "./data/buildItLiveFlow";
 
@@ -179,6 +180,8 @@ export function App() {
       </header>
 
       <SimulationLab />
+
+      <MeasurementBlueprint />
 
       <Filters filters={filters} onChange={setFilters} />
 
